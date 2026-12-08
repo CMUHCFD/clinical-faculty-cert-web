@@ -625,7 +625,7 @@ function recordsTable(records, info, ref) {
 }
 // ───────── 網站版本紀錄（頁尾「版本紀錄」，師培中心人員可看）；更新程式時在最前面加一筆，並同步 index.html 的 ?v= ─────────
 const SITE_VERSIONS = [
-  ['20261208a', '2026-12-08', ['護理部概況預設只算護理部各單位與兒童醫院各護理站（可切換護理部、兒童醫院護理站或全部護理人員）', '新增「執登滿 3 年」與「滿 3 年・尚未持有效認證」人數，各單位表格與下載檔同步加入', '「選擇要監測的單位」可一鍵加選護理部全部、兒童醫院護理站、加護／呼吸照護單位']],
+  ['20261208a', '2026-12-08', ['護理部概況預設只算護理部各單位與兒童醫院各護理站（可切換護理部、兒童醫院護理站或全部護理人員）', '新增「執登滿 3 年」與「滿 3 年・尚未持有效認證」人數，各單位表格與下載檔同步加入', '「選擇要監測的單位」可一鍵加選護理部全部、兒童醫院護理站、加護／呼吸照護單位', '認證率改為「臨床教師人數 ÷ 執登滿 3 年人數」']],
   ['20261123a', '2026-11-23', ['取消個人與主管線上提報臨床教師認證：護理部概況、到期與提報、個人頁不再有提報按鈕，主管改為只看「已符合資格」名單；只有師培中心可代為登錄']],
   ['20261120a', '2026-11-20', ['初次認證與中途申請的預計效期改為「決議通過之次月 1 日起，至第四年 12/31」（3＋N 年，不超過四年）；認證規範頁的過渡規定同步更新']],
   ['20261118e', '2026-11-18', ['主治醫師提醒信改為較溫和的語氣，並說明目前分數、完成 100 分鐘線上課程後可達 5 分（−5 分者 +10、0 分者 +5）']],
@@ -2698,13 +2698,14 @@ async function renderNursing() {
   const areaList = list.filter(inArea);
   const scoped = areaList.filter(r => !pick.length || pick.includes(r.dept));
   state.nfAllUnits = [...areaList.reduce((m, r) => m.set(r.dept || '（未註明）', (m.get(r.dept || '（未註明）') || 0) + 1), new Map())];
-  const rate = L => L.length ? Math.round(L.filter(isValid).length / L.length * 1000) / 10 : 0;
+  // 認證率（2026-12-08 使用者指示）：分子＝持有效臨床教師認證人數，分母＝執登滿 3 年人數；沒有滿 3 年者的單位顯示 0
+  const rate = L => { const d = L.filter(sen3).length; return d ? Math.round(L.filter(isValid).length / d * 1000) / 10 : 0; };
   const cnt = (L, k) => L.filter(r => cls(r) === k).length;
   // ① 四個大數字
   const V = scoped.filter(isValid).length;
   const kpi = `<section class="kpis">
     <div class="kpi"><b class="num">${scoped.length.toLocaleString()}</b><span>護理人員</span></div>
-    <div class="kpi" style="--tone:var(--success)"><b class="num">${V.toLocaleString()}</b><span>持有效認證（${rate(scoped)}%）</span></div>
+    <div class="kpi" style="--tone:var(--success)"><b class="num">${V.toLocaleString()}</b><span>臨床教師・認證率 ${rate(scoped)}%</span></div>
     <div class="kpi" style="--tone:var(--primary)"><b class="num">${scoped.filter(sen3).length.toLocaleString()}</b><span>執登滿 3 年</span></div>
     <button type="button" class="kpi" style="--tone:var(--crimson)" onclick="state.nf.status='sen3no';renderNursing();document.getElementById('nbList').scrollIntoView({behavior:'smooth'})"><b class="num">${scoped.filter(r => sen3(r) && !isValid(r)).length.toLocaleString()}</b><span>滿 3 年・尚未持有效認證 ›</span></button>
     <div class="kpi" style="--tone:var(--warning)"><b class="num">${cnt(scoped, 'soon')}</b><span>一年內到期</span></div>
@@ -2751,7 +2752,7 @@ async function renderNursing() {
   const tree = !few ? '' : `<section class="card" id="nbList"><h3>各單位人員（${uRows.length} 個單位，點單位展開）</h3>${listTools}
       ${[...uRows].sort((a, b) => a.u.localeCompare(b.u, 'zh-Hant')).map(u => { const L = people.filter(r => (r.dept || '（未註明）') === u.u);
         return `<details class="nb-tree" data-u="${esc(u.u)}" ontoggle="nfToggle(this)" ${(filtering ? L.length : nfOpen.has(u.u)) ? 'open' : ''}>
-        <summary><span class="nb-l" title="${esc(u.u)}">${esc(u.u)}</span><span class="nb-t ${u.rate < 30 ? 'low' : ''}"><i style="width:${u.rate}%"></i></span><span class="num">${u.rate}%</span>
+        <summary><span class="nb-l" title="${esc(u.u)}">${esc(u.u)}</span><span class="nb-t ${u.rate < 30 ? 'low' : ''}"><i style="width:${Math.min(100, u.rate)}%"></i></span><span class="num">${u.rate}%</span>
           <small>${u.v} / ${u.n} 人有效・滿 3 年 ${u.s3}（未認證 ${u.s3no}）${u.soon ? `・一年內到期 ${u.soon}` : ''}${u.can ? `・可提報 ${u.can}` : ''}${filtering ? `・符合 ${L.length}` : ''}</small></summary>
         <div class="table-wrap"><table><thead><tr><th>提報</th><th>員工編號</th><th>職稱</th><th>狀態</th><th>效期至</th><th>教學點數</th><th>說明</th></tr></thead><tbody>
         ${L.map(r => pRow(r, false)).join('') || '<tr><td colspan="7" class="empty">沒有符合的人員</td></tr>'}</tbody></table></div></details>`; }).join('')}</section>`;
@@ -2762,19 +2763,19 @@ async function renderNursing() {
         <button class="btn ${pick.length ? 'btn-primary' : 'btn-ghost'}" type="button" style="width:auto" onclick="openUnitFilter()">選擇要監測的單位（${pick.length ? `已選 ${pick.length} 個` : '全部'}）</button>
         ${pick.length ? '<button class="btn-link" type="button" onclick="setNfUnits([])">改回全部單位</button>' : ''}</div>
         ${pick.length ? `<p class="hint" style="margin:6px 0 0">目前監測：${pick.slice(0, 6).map(esc).join('、')}${pick.length > 6 ? ` 等 ${pick.length} 個單位` : ''}${pick.some(u => !state.nfAllUnits.some(([x]) => x === u)) ? '（部分已選單位不在目前範圍內，切換到「全部護理人員」才會列入）' : ''}</p>` : ''}`}
-      <p class="hint">${oneUnit || few ? '' : '預設範圍為護理部各單位與兒童醫院各護理站；'}依「執登職類＝護理」統計；年資依執登月份計算（無執登日期者以到職月份），「滿 3 年」＝${Number(sen3Cut.slice(0, 4)) - 1911}/${Number(sen3Cut.slice(5, 7))} 以前執登；資料每次同步自動更新（${esc(fmtTime(list[0].computed_at))}），不必再整理報表。認證率＝持有效臨床教師認證人數 ÷ 護理人員數。</p></section>
+      <p class="hint">${oneUnit || few ? '' : '預設範圍為護理部各單位與兒童醫院各護理站；'}依「執登職類＝護理」統計；年資依執登月份計算（無執登日期者以到職月份），「滿 3 年」＝${Number(sen3Cut.slice(0, 4)) - 1911}/${Number(sen3Cut.slice(5, 7))} 以前執登；資料每次同步自動更新（${esc(fmtTime(list[0].computed_at))}），不必再整理報表。認證率＝持有效臨床教師認證人數 ÷ 執登滿 3 年人數（少數人執登未滿 3 年已有認證，單位認證率可能超過 100%）。</p></section>
     ${kpi}
     <section class="card"><h3>認證狀態分布</h3>${band}</section>
     ${uRows.length > 1 && !few ? `<section class="card"><h3>需要關注的單位</h3><p class="hint" style="margin:0 0 6px">5 人以上單位中，認證率最低的 5 個；點一下看名單。</p>
         ${watch.map(u => `<button type="button" class="nb-row" onclick="state.nf.unit=${esc(JSON.stringify(u.u))};renderNursing();document.getElementById('nbList').scrollIntoView({behavior:'smooth'})">
-          <span class="nb-l" title="${esc(u.u)}">${esc(u.u)}</span><span class="nb-t low"><i style="width:${u.rate}%"></i></span><span class="num">${u.rate}%</span><small>${u.v} / ${u.n}</small></button>`).join('') || '<div class="empty">無</div>'}</section>` : ''}
+          <span class="nb-l" title="${esc(u.u)}">${esc(u.u)}</span><span class="nb-t low"><i style="width:${Math.min(100, u.rate)}%"></i></span><span class="num">${u.rate}%</span><small>${u.v} / ${u.n}</small></button>`).join('') || '<div class="empty">無</div>'}</section>` : ''}
     <section class="card"><h3>未來 24 個月到期人數</h3>${exp}<p class="hint">提前安排展延：到期當年需完成展延時數。</p></section>
     ${few ? tree : `<section class="card"><h3>各單位（${uRows.length} 個）</h3>
       <div class="filters"><div class="seg">${[['rate', '認證率低→高'], ['n', '人數多→少'], ['soon', '即將到期多→少']].map(([v, s]) => `<button type="button" class="${sortKey === v ? 'is-active' : ''}" onclick="state.nfSort='${v}';renderNursing()">${s}</button>`).join('')}</div>
         <button class="btn btn-ghost" type="button" id="nbUnitCsv">下載單位統計</button></div>
       <div class="table-wrap nb-units"><table><thead><tr><th>單位</th><th>人數</th><th>有效認證</th><th>認證率</th><th>執登滿 3 年</th><th>滿 3 年未認證</th><th>一年內到期</th><th>可提報</th><th>已過期</th></tr></thead><tbody>
       ${uRows.map(u => `<tr><td><button class="btn-link" type="button" onclick="state.nf.unit=${esc(JSON.stringify(u.u))};renderNursing();document.getElementById('nbList').scrollIntoView({behavior:'smooth'})">${esc(u.u)}</button></td>
-        <td class="num">${u.n}</td><td class="num">${u.v}</td><td><div class="nb-cell"><span class="nb-t ${u.rate < 30 ? 'low' : ''}"><i style="width:${u.rate}%"></i></span><span class="num">${u.rate}%</span></div></td>
+        <td class="num">${u.n}</td><td class="num">${u.v}</td><td><div class="nb-cell"><span class="nb-t ${u.rate < 30 ? 'low' : ''}"><i style="width:${Math.min(100, u.rate)}%"></i></span><span class="num">${u.rate}%</span></div></td>
         <td class="num">${u.s3}</td><td class="num">${u.s3no || ''}</td>
         <td class="num">${u.soon || ''}</td><td class="num">${u.can || ''}</td><td class="num">${u.exp || ''}</td></tr>`).join('')}</tbody></table></div></section>
     <section class="card" id="nbList"><h3>人員名單（${people.length} 人）</h3>
