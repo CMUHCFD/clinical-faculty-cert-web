@@ -125,7 +125,7 @@ function showLookup(r) {
   $('lookupForm').reset(); $('authMsg').textContent = '';
   $('content').innerHTML = '';                        // 避免與先前登入者的頁面重複
   $('authView').hidden = true; $('appView').hidden = true; $('lookupView').hidden = false;
-  $('lkWho').textContent = `${r.emp_id} ${r.name || ''}`;
+  $('lkWho').textContent = `員工編號 ${r.emp_id}`;
   $('lkAsOf').textContent = fmtTime(r.row.computed_at);
   const how = SELF_APPLY_NOTE;
   // 結論放最前面，使用說明放最後
@@ -188,7 +188,7 @@ function lookupHTML(r) {
     : `<div class="lk-big warn">${d.gapTotal > 0 ? `${n(d.gapTotal)} 點` : `${gaps.length} 項`}</div><div class="lk-sub">${esc(gaps[0])}</div>`;
 
   const hero = `<section class="card lk-hero tone-${esc(d.statusCode)}">
-      <div class="lk-who">${esc(r.name || '')}<small>${esc(r.emp_id)}｜${esc(r.staff?.dept || '')}｜${esc(r.staff?.profession || '')}</small></div>
+      <div class="lk-who">員工編號 ${esc(r.emp_id)}<small>${esc(r.staff?.dept || '')}｜${esc(r.staff?.profession || '')}</small></div>
       <div class="lk-status">${esc(plain(d.status))}</div>
       <div class="lk-reason">${esc(d.statusReason || '')}</div>
       ${certTrack ? `<span class="tag ${d.regime === 'legacy' ? 'legacy' : ''}">適用：${esc(d.regimeLabel || '')}</span>` : ''}
@@ -251,7 +251,7 @@ function lookupHTML(r) {
   const dn = r.regime === 'new' ? d : r.row.detail_new;
   const grid = certTrack ? newGrid(dn, { big: true, title: r.regime === 'new' ? '新制認證進度' : `${(d.newRulePreview && d.newRulePreview.appliesFrom) || 116} 年起改採新制：進度試算` }) : '';
   // 預設「簡單版」：一眼看懂狀態、還差什麼、下一步；完整內容收在「看詳細資料」
-  return `<div class="lk">${simpleView(d, { records: r.records, apps: r.apps, regime: r.regime, lookup: true, name: r.name })}
+  return `<div class="lk">${simpleView(d, { records: r.records, apps: r.apps, regime: r.regime, lookup: true, name: '' })}
     <div class="lk-more" ${simpleMode() ? 'hidden' : ''}>${hero}${roleBar(d)}
     ${block('teacher', d.trackType === 'exempt' ? '' : journeyCard(d, r.records || []) + reqCard(d, { big: true })
       + (certTrack && !d.transferredFrom ? '<section class="card lk-note">由其他教學醫院轉任者：您的他院認證可以採認，視為展延教師。請登入後在「我的認證」上傳原認證證書申請查證。</section>' : '')
@@ -348,7 +348,7 @@ function printCert() {
   const logo = new URL('logo.png', location.href).href;
   const w = window.open('', '_blank');
   if (!w) return toast('瀏覽器擋住了新視窗，請允許本網站開啟彈出視窗後再試一次。', false);
-  w.document.write(`<!doctype html><html lang="zh-Hant-TW"><head><meta charset="utf-8"><title>${esc(R.title || '臨床教師認證證書')}_${esc(s.name || '')}</title>
+  w.document.write(`<!doctype html><html lang="zh-Hant-TW"><head><meta charset="utf-8"><title>${esc(R.title || '臨床教師認證證書')}_${esc(s.emp_id || state.me.emp_id)}</title>
 <style>
   @page { size: A4 landscape; margin: 0; }
   * { box-sizing: border-box; } html, body { margin: 0; background: #e9eef2; font-family: "DFKai-SB","BiauKai","標楷體","Noto Serif TC",serif; color: #1f2d36; }
@@ -372,7 +372,7 @@ function printCert() {
   <div class="no">證書字號：${esc(no)}</div>
   <img class="logo" src="${logo}" alt="">
   <h1>${esc(R.title || '臨床教師認證證書')}</h1><div class="en">CERTIFICATE OF CLINICAL TEACHER</div>
-  <div class="who">茲證明<b>${esc(s.name || '')}</b>（員工編號 ${esc(s.emp_id || state.me.emp_id)}）</div>
+  <div class="who">茲證明員工編號<b>${esc(s.emp_id || state.me.emp_id)}</b></div>
   <div class="body">${esc(body)}</div>
   <div class="valid">認證效期：自 <b>${esc(roc(cert.valid_start).replace('中華民國 ', ''))}</b> 起至 <b>${esc(roc(cert.valid_end).replace('中華民國 ', ''))}</b> 止</div>
   <div class="sign">${esc(R.org || '中國醫藥大學附設醫院')}<br>${esc(R.signer_title || '院長')}　${esc(R.signer_name || '')}</div>
@@ -625,6 +625,7 @@ function recordsTable(records, info, ref) {
 }
 // ───────── 網站版本紀錄（頁尾「版本紀錄」，師培中心人員可看）；更新程式時在最前面加一筆，並同步 index.html 的 ?v= ─────────
 const SITE_VERSIONS = [
+  ['20261209c', '2026-12-09', ['依資訊室資安授權，人員一律只顯示員工編號：各名單、個人頁、免登入查詢、來電紀錄、使用紀錄、主治醫師專區、訓練計畫與所有下載檔都不再有姓名；「顯示姓名」按鈕取消；問題反映不再填姓名；外部串接名單也只提供員工編號', '醫策會上傳檔（衛福部規定格式）仍由您電腦上的名冊在瀏覽器內產生姓名與身分證字號，不經過雲端']],
   ['20261209b', '2026-12-09', ['管理頁新增「外部串接授權」：建立／停用金鑰，讓其他院內系統由伺服器端讀取目前有效的臨床教師名單（可選是否含姓名），每次讀取都有紀錄']],
   ['20261209a', '2026-12-09', ['護理部概況「需要關注的單位」與單位卡改顯示「臨床教師／執登滿 3 年」，與認證率的分子分母一致']],
   ['20261208a', '2026-12-08', ['護理部概況預設只算護理部各單位與兒童醫院各護理站（可切換護理部、兒童醫院護理站或全部護理人員）', '新增「執登滿 3 年」與「滿 3 年・尚未持有效認證」人數，各單位表格與下載檔同步加入', '「選擇要監測的單位」可一鍵加選護理部全部、兒童醫院護理站、加護／呼吸照護單位', '認證率改為「臨床教師人數 ÷ 執登滿 3 年人數」']],
@@ -695,15 +696,13 @@ async function togglePec(emp, remove) {
   state.pecEx = (data && data.value) || {};
   renderPerson(emp, state.view === 'person');
 }
-// 姓名：雲端 staff.name（008 起）；師培中心若另外選了本機名冊，也可對照
-const nameOf = emp => (state.names && state.names.get(String(emp).toLowerCase())) || (state.roster && state.roster.get(String(emp).toLowerCase()) || {}).name || '';
-const rememberNames = rows => {
-  state.names = state.names || new Map();
-  (rows || []).forEach(r => { const n = (r.staff && r.staff.name) || r.name; if (n && r.emp_id) state.names.set(String(r.emp_id).toLowerCase(), n); });
-};
-const empLabel = emp => `${esc(emp)}${nameOf(emp) ? ` <span class="nm">${esc(nameOf(emp))}</span>` : ''}`;
-const nameBtn = () => (isAdmin() || state.role === 'dept_coordinator')
-  ? `<button class="btn btn-ghost" type="button" onclick="showNames()" title="姓名不存放在雲端；選擇您電腦上的員工名冊後，只在這個瀏覽器分頁內對照顯示">${state.roster ? '已顯示姓名' : '顯示姓名'}</button>` : '';
+// 2026-12-09 起依資訊室資安授權：網站上人員一律只顯示員工編號，不顯示姓名（雲端也不再存姓名）。
+// 保留 nameOf／rememberNames／nameBtn 的介面讓既有呼叫不必逐一改寫，但一律不回傳姓名。
+// 本機名冊（state.roster）只用於產生醫策會上傳檔，不會拿來在畫面上顯示姓名。
+const nameOf = () => '';
+const rememberNames = () => {};
+const empLabel = emp => esc(emp);
+const nameBtn = () => '';
 async function showNames() {
   if (state.roster) return;
   try { await pickRoster(); go(state.view, state.arg); } catch (err) { toast(err.message, false); }
@@ -762,7 +761,7 @@ async function boot() {
   state.regime = regimeOf(state.rules).active;
   $('authView').hidden = true; $('appView').hidden = false;
   const scopeLabel = state.role === 'dept_coordinator' ? (state.me.scope_profession ? `｜${state.me.scope_profession}職類` : state.me.scope_dept ? `｜${state.me.scope_dept}` : '') : '';
-  $('whoText').textContent = `${state.me.emp_id}${state.me.name ? ' ' + state.me.name : ''}｜${ROLE_LABEL[state.role]}${scopeLabel}`;
+  $('whoText').textContent = `${state.me.emp_id}｜${ROLE_LABEL[state.role]}${scopeLabel}`;
 
   const views = [];
   if (state.role === 'cfd_staff') views.push(['calls', '來電紀錄'], ['dept', '名單查詢'], ['all', '全院總覽'], ['progress', '完成率']);   // 承辦人員：以接聽來電、查詢為主
@@ -1318,7 +1317,7 @@ function personHTML(o) {
   const hero = `
     <section class="card hero tone-${esc(d.statusCode)}">
       ${back ? `<button class="btn-link" type="button" onclick="go('${state.backTo || 'dept'}')">← 返回</button><br>` : ''}
-      <div class="person-name">${esc(staff?.name || nameOf(empId) || empId)}<small>${esc(empId)}｜${esc(staff?.dept || '')}｜${esc(staff?.title || '')}</small></div>
+      <div class="person-name">員工編號 ${esc(empId)}<small>${esc(staff?.dept || '')}｜${esc(staff?.title || '')}</small></div>
       ${certTrack ? `<span class="tag ${d.regime === 'legacy' ? 'legacy' : ''}">目前適用：${esc(d.regimeLabel)}</span>` : ''}${d.transferredFrom ? ` <span class="tag transfer-tag">他院轉任：${esc(d.transferredFrom)}</span>` : ''}
       <div class="status">${esc(d.status)}</div>
       <div class="rule">${esc(d.trackLabel)}</div>
@@ -1425,7 +1424,7 @@ function personHTML(o) {
   const fb = own && !o.lookup && !o.admin ? feedbackCard('login') : '';
   if (!simple) return full + fb;
   if (own && !o.lookup) { state.certCtx = { d, staff: { ...(staff || {}), emp_id: empId } }; }   // 證書列印用
-  return simpleView(d, { records, apps, regime: o.regime, name: staff?.name || '', self: own && !o.lookup }) + `<div class="lk-more" ${simpleMode() ? 'hidden' : ''}>${full}</div>` + fb;
+  return simpleView(d, { records, apps, regime: o.regime, name: '', self: own && !o.lookup }) + `<div class="lk-more" ${simpleMode() ? 'hidden' : ''}>${full}</div>` + fb;
 }
 
 // 認證規範頁：主治醫師年度考核分數的計分方式
@@ -1689,14 +1688,12 @@ function openFeedback(mode) {
   const lookup = mode === 'lookup';
   if (lookup && !state.lkAuth) return toast('請先完成查詢', false);
   const emp = lookup ? state.lkAuth.emp : state.me.emp_id;
-  const name = lookup ? '' : (state.me.name || '');
   let dlg = $('fbDlg');
   if (!dlg) { dlg = document.createElement('dialog'); dlg.id = 'fbDlg'; dlg.className = 'small-dlg'; document.body.appendChild(dlg); }
   dlg.innerHTML = `<form id="fbForm" class="dlg-body fb-form" autocomplete="off">
     <div class="dlg-head"><h3>問題反映／諮詢</h3><button class="btn btn-ghost" type="button" onclick="$('fbDlg').close()">關閉</button></div>
     <p class="hint">師培中心收到後，會依您留下的電話與您聯絡。</p>
     <label>員工編號<input value="${esc(emp)}" disabled></label>
-    <label>姓名 <span class="req">*必填</span><input id="fbName" required maxlength="40" value="${esc(name)}"></label>
     <label>連絡電話（分機或手機） <span class="req">*必填</span><input id="fbPhone" required maxlength="40" inputmode="tel" placeholder="例如 2345 或 0912-345678"></label>
     <label>方便聯絡的時段（選填）<input id="fbTime" maxlength="60" placeholder="例如 平日下午"></label>
     <div class="call-cats"><span class="lbl">問題類別</span>${CALL_CATS.map((c, i) => `<label class="chip-r"><input type="radio" name="fbCat" value="${esc(c)}" ${i === 0 ? 'checked' : ''}><span>${esc(c)}</span></label>`).join('')}</div>
@@ -1704,12 +1701,13 @@ function openFeedback(mode) {
     <p id="fbMsgOut" class="msg"></p>
     <button class="btn btn-primary" type="submit">送出</button></form>`;
   dlg.showModal();
-  setTimeout(() => (name ? $('fbPhone') : $('fbName')).focus(), 0);
+  setTimeout(() => $('fbPhone').focus(), 0);
   $('fbForm').onsubmit = async e => {
     e.preventDefault();
-    const body = { name: $('fbName').value.trim(), phone: $('fbPhone').value.trim(), contact_time: $('fbTime').value.trim(),
+    // 不收姓名（2026-12-09 起只以員工編號辨識）；後端欄位必填，帶員工編號
+    const body = { name: emp, phone: $('fbPhone').value.trim(), contact_time: $('fbTime').value.trim(),
       category: (document.querySelector('input[name=fbCat]:checked') || {}).value || '', message: $('fbMsg').value.trim() };
-    if (!body.name || !body.phone || !body.message) { $('fbMsgOut').textContent = '請填寫姓名、連絡電話與內容。'; return; }
+    if (!body.name || !body.phone || !body.message) { $('fbMsgOut').textContent = '請填寫連絡電話與內容。'; return; }
     const btn = $('fbForm').querySelector('button[type=submit]'); btn.disabled = true;
     try {
       let d;
@@ -1759,8 +1757,8 @@ async function navBadge() {
       isAdmin() ? sb.from('applications').select('id,emp_id,app_type,submitted_at,staff!applications_emp_id_fkey(name,dept)', { count: 'exact' }).eq('status', '審核中').order('submitted_at', { ascending: false }).limit(30) : Promise.resolve({ data: [], count: 0 })
     ]);
     const items = [
-      ...(ap.data || []).map(a => ({ kind: 'app', view: 'review', at: a.submitted_at, title: `${a.staff?.name || ''} ${a.emp_id}`, sub: `${a.app_type || '認證申請'}｜${a.staff?.dept || ''}` })),
-      ...(fb.data || []).map(x => ({ kind: 'fb', view: 'calls', at: x.created_at, title: `${x.name || ''} ${x.emp_id}`, sub: `${x.category ? x.category + '｜' : ''}${String(x.message || '').slice(0, 40)}` }))
+      ...(ap.data || []).map(a => ({ kind: 'app', view: 'review', at: a.submitted_at, title: `${a.emp_id}`, sub: `${a.app_type || '認證申請'}｜${a.staff?.dept || ''}` })),
+      ...(fb.data || []).map(x => ({ kind: 'fb', view: 'calls', at: x.created_at, title: `${x.emp_id}`, sub: `${x.category ? x.category + '｜' : ''}${String(x.message || '').slice(0, 40)}` }))
     ].sort((a, b) => String(b.at).localeCompare(String(a.at)));
     const nApp = ap.count || 0, nFb = fb.count || 0, total = nApp + nFb;
     const seen = getSeen(), fresh = items.filter(x => x.at > seen);
@@ -1808,14 +1806,14 @@ async function feedbackInbox() {
   const pend = list.filter(x => x.status === '待處理');
   state.fbList = list;
   const when = t => new Date(t).toLocaleString('zh-TW', { hour12: false, month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
-  const item = x => `<li class="fb-item ${x.status === '待處理' ? 'pend' : ''}"><div class="fb-top"><b>${esc(x.name)}</b> ${esc(x.emp_id)}｜${esc(x.who?.dept || '')}｜☎ <b>${esc(x.phone)}</b>${x.contact_time ? `（${esc(x.contact_time)}）` : ''}
+  const item = x => `<li class="fb-item ${x.status === '待處理' ? 'pend' : ''}"><div class="fb-top"><b>${esc(x.emp_id)}</b>｜${esc(x.who?.dept || '')}｜☎ <b>${esc(x.phone)}</b>${x.contact_time ? `（${esc(x.contact_time)}）` : ''}
       <span class="pill ${x.status === '待處理' ? 'expiring' : 'valid'}">${esc(x.status)}</span><small>${when(x.created_at)}・${x.source === 'lookup' ? '免登入查詢' : '登入後'}</small></div>
     <div class="fb-msg">${x.category ? `<span class="org-tag dept">${esc(x.category)}</span> ` : ''}${esc(x.message)}</div>
     ${x.status === '待處理'
       ? `<div class="fb-reply"><textarea id="fbR-${Number(x.id)}" rows="2" maxlength="2000" placeholder="回覆內容（同仁登入後在「我的認證」看得到；已電話回覆也可簡單註記）"></textarea>
         <div class="fb-reply-btns"><button class="btn btn-ghost" type="button" onclick="go('person',${jsq(x.emp_id)})">看個人頁</button>
         <button class="btn btn-primary" type="button" onclick="feedbackDone(${Number(x.id)})">送出回覆</button></div></div>`
-      : (x.reply ? `<div class="fb-replied">回覆：${esc(x.reply)}<small>${x.handled_at ? when(x.handled_at) : ''}${x.handled_by ? `・${esc(nameOf(x.handled_by) || x.handled_by)}` : ''}</small></div>` : '')}</li>`;
+      : (x.reply ? `<div class="fb-replied">回覆：${esc(x.reply)}<small>${x.handled_at ? when(x.handled_at) : ''}${x.handled_by ? `・${esc(x.handled_by)}` : ''}</small></div>` : '')}</li>`;
   return `<section class="card ${pend.length ? 'attention-card' : ''}"><h3>線上反映（待處理 ${pend.length}）</h3>
     ${list.length ? `<ul class="fb-list">${pend.map(item).join('')}</ul>
       ${list.length > pend.length ? `<details><summary>已回覆（${list.length - pend.length}）</summary><ul class="fb-list">${list.filter(x => x.status !== '待處理').slice(0, 50).map(item).join('')}</ul></details>` : ''}`
@@ -1842,8 +1840,8 @@ async function renderLogs() {
   // 姓名：使用者與對象
   const ids = [...new Set(logs.flatMap(l => [l.actor, l.target]).filter(x => x && /^[A-Za-z0-9_]{2,20}$/.test(x)))];
   for (let i = 0; i < ids.length; i += 200) {
-    const { data: s } = await sb.from('staff').select('emp_id,name,dept').in('emp_id', ids.slice(i, i + 200));
-    rememberNames(s || []); (s || []).forEach(x => { state.deptOf = state.deptOf || new Map(); state.deptOf.set(x.emp_id.toLowerCase(), x.dept); });
+    const { data: s } = await sb.from('staff').select('emp_id,dept').in('emp_id', ids.slice(i, i + 200));
+    (s || []).forEach(x => { state.deptOf = state.deptOf || new Map(); state.deptOf.set(x.emp_id.toLowerCase(), x.dept); });
   }
   const nm = e => nameOf(e) || '';
   const kw = f.q.trim().toLowerCase();
@@ -1863,13 +1861,13 @@ async function renderLogs() {
   // 最常使用的人（登入＋查看＋查詢）
   const top = {}; logs.filter(l => !isType(l, 'lookup')).forEach(l => { top[l.actor] = (top[l.actor] || 0) + 1; });
   const topList = Object.entries(top).sort((a, b) => b[1] - a[1]).slice(0, 10);
-  const label = e => `${esc(nm(e) || '')} <small>${esc(e || '')}</small>`;
+  const label = e => esc(e || '');
   $('content').innerHTML = `
     <section class="card"><h3>使用紀錄</h3>
       <div class="filters" style="align-items:center">
         <div class="seg">${[['today', '今日'], ['week', '近 7 天'], ['month', '近 30 天'], ['quarter', '近 90 天']].map(([v, t]) => `<button type="button" class="${f.range === v ? 'is-active' : ''}" onclick="state.logF.range='${v}';renderLogs()">${t}</button>`).join('')}</div>
         <select id="lgType" style="width:auto"><option value="">所有類型</option>${[['login', '登入系統'], ['person', '查看個人頁'], ['search', '員工編號查詢'], ['lookup', '免登入查詢'], ['notify', '寄送提醒'], ['change','資料異動（審查、授權、上傳…）']].map(([v, t]) => `<option value="${v}" ${f.type === v ? 'selected' : ''}>${t}</option>`).join('')}</select>
-        <input id="lgQ" type="search" placeholder="使用者或對象的員工編號、姓名" value="${esc(f.q)}" style="flex:1;min-width:180px">
+        <input id="lgQ" type="search" placeholder="使用者或對象的員工編號" value="${esc(f.q)}" style="flex:1;min-width:180px">
         <button class="btn btn-ghost" type="button" id="lgCsv">下載 CSV</button></div>
       <p class="hint">只有師培中心管理者看得到這一頁。同一人 5 分鐘內重複查看同一頁只記一次；免登入查詢的「使用者」即被查詢的本人。</p></section>
     <section class="kpis">
@@ -1889,8 +1887,8 @@ async function renderLogs() {
       ${logs.length > 500 ? '<p class="hint">畫面顯示最近 500 筆，完整明細請下載 CSV。</p>' : ''}</section>`;
   $('lgType').onchange = e => { f.type = e.target.value; renderLogs(); };
   $('lgQ').onchange = e => { f.q = e.target.value; renderLogs(); };
-  $('lgCsv').onclick = () => download(`使用紀錄_${today()}.csv`, [['時間', '使用者員工編號', '使用者姓名', '動作', '對象員工編號', '對象姓名', '說明'],
-    ...logs.map(l => [fmtTime(l.at), l.actor, nm(l.actor), l.action, l.target || '', nm(l.target), ROLE_LABEL[l.detail] || l.detail || ''])]);
+  $('lgCsv').onclick = () => download(`使用紀錄_${today()}.csv`, [['時間', '使用者員工編號', '動作', '對象員工編號', '說明'],
+    ...logs.map(l => [fmtTime(l.at), l.actor, l.action, l.target || '',ROLE_LABEL[l.detail] || l.detail || ''])]);
 }
 
 // ---------- 來電紀錄：師培中心承辦人員接聽同仁詢問時記錄（分機、員工編號必填），並可立即查看來電者進度 ----------
@@ -1900,12 +1898,12 @@ async function renderCalls() {
   const now = new Date(Date.now() + 8 * 3600e3);
   const since = { today: today(), week: new Date(now - 6 * 864e5).toISOString().slice(0, 10), month: today().slice(0, 7) + '-01', all: '2000-01-01' }[f.range];
   const { data, error } = await sb.from('call_logs')
-    .select('*, caller:staff!call_logs_emp_id_fkey(name,dept), handler:staff!call_logs_handled_by_fkey(name)')
+    .select('*, caller:staff!call_logs_emp_id_fkey(dept)')
     .gte('called_at', `${since}T00:00:00+08:00`).order('called_at', { ascending: false }).limit(1000);
   if (error) throw error;
-  const { data: pend } = await sb.from('call_logs').select('*, caller:staff!call_logs_emp_id_fkey(name,dept)').eq('status', '待回電').order('called_at').limit(200);
+  const { data: pend } = await sb.from('call_logs').select('*, caller:staff!call_logs_emp_id_fkey(dept)').eq('status', '待回電').order('called_at').limit(200);
   const rows = (data || []).filter(c => (!f.cat || c.category === f.cat) && (!f.status || c.status === f.status) &&
-    (!f.q || c.emp_id.toLowerCase().includes(f.q.toLowerCase()) || (c.caller?.name || '').includes(f.q) || (c.question || '').includes(f.q)));
+    (!f.q || c.emp_id.toLowerCase().includes(f.q.toLowerCase()) || (c.question || '').includes(f.q)));
   const inbox = await feedbackInbox();
   const tCount = (data || []).filter(c => new Date(new Date(c.called_at).getTime() + 8 * 3600e3).toISOString().slice(0, 10) === today()).length;   // 台灣時間的今天
   const catN = {}; (data || []).forEach(c => { const k = c.category || '未分類'; catN[k] = (catN[k] || 0) + 1; });
@@ -1916,7 +1914,7 @@ async function renderCalls() {
       <form id="callForm" class="call-grid" autocomplete="off">
         <label>分機 <span class="req">*必填</span><input id="cExt" inputmode="numeric" required placeholder="例如 2345"></label>
         <label>員工編號 <span class="req">*必填</span><input id="cEmp" required placeholder="輸入後顯示來電者資料"></label>
-        <div id="cWho" class="call-who"><span class="hint">輸入員工編號後，這裡會顯示姓名、單位、認證狀態與過去來電。</span></div>
+        <div id="cWho" class="call-who"><span class="hint">輸入員工編號後，這裡會顯示單位、認證狀態與過去來電。</span></div>
         <div class="call-cats"><span class="lbl">問題類別</span>${CALL_CATS.map(c => `<label class="chip-r"><input type="radio" name="cCat" value="${esc(c)}"><span>${esc(c)}</span></label>`).join('')}</div>
         <label class="wide">問題內容<textarea id="cQ" rows="2" placeholder="同仁詢問的內容"></textarea></label>
         <label class="wide">回覆內容<textarea id="cA" rows="2" placeholder="您的回覆，或需要回電處理的事項"></textarea></label>
@@ -1930,7 +1928,7 @@ async function renderCalls() {
       <div class="kpi" style="--tone:var(--warning)"><b class="num">${(pend || []).length}</b><span>待回電</span></div>
     </section>
     ${(pend || []).length ? `<section class="card attention-card"><h3>待回電（${pend.length}）</h3><ul class="lk-list">
-      ${pend.map(c => `<li><span class="lk-date">${when(c.called_at)}</span><span class="lk-title"><b>${esc(c.caller?.name || '')}</b> ${esc(c.emp_id)}｜分機 <b>${esc(c.ext)}</b>｜${esc(c.caller?.dept || '')}
+      ${pend.map(c => `<li><span class="lk-date">${when(c.called_at)}</span><span class="lk-title"><b>${esc(c.emp_id)}</b>｜分機 <b>${esc(c.ext)}</b>｜${esc(c.caller?.dept || '')}
         <small>${esc(c.category || '')}：${esc(c.question || '')}</small></span>
         <button class="btn btn-ghost" type="button" onclick="callDone(${Number(c.id)})">已回覆</button></li>`).join('')}</ul></section>` : ''}
     <section class="card"><h3>常見問題（${{ today: '今日', week: '近 7 天', month: '本月', all: '全部' }[f.range]}）</h3>
@@ -1941,29 +1939,29 @@ async function renderCalls() {
         <div class="seg">${[['today', '今日'], ['week', '近 7 天'], ['month', '本月'], ['all', '全部']].map(([v, t]) => `<button type="button" class="${f.range === v ? 'is-active' : ''}" onclick="state.callF.range='${v}';renderCalls()">${t}</button>`).join('')}</div>
         <select id="cfCat" style="width:auto"><option value="">所有類別</option>${CALL_CATS.map(c => `<option ${f.cat === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>
         <select id="cfSt" style="width:auto"><option value="">所有狀態</option><option ${f.status === '已回覆' ? 'selected' : ''}>已回覆</option><option ${f.status === '待回電' ? 'selected' : ''}>待回電</option></select>
-        <input id="cfQ" type="search" placeholder="員工編號、姓名或問題" value="${esc(f.q)}" style="flex:1;min-width:160px">
+        <input id="cfQ" type="search" placeholder="員工編號或問題" value="${esc(f.q)}" style="flex:1;min-width:160px">
         <button class="btn btn-ghost" type="button" id="cfCsv">下載 CSV</button></div>
       <div class="table-wrap"><table><thead><tr><th>時間</th><th>來電者</th><th>分機</th><th>類別</th><th>問題／回覆</th><th>狀態</th><th>接聽</th></tr></thead><tbody>
       ${rows.slice(0, 300).map(c => `<tr><td>${when(c.called_at)}</td>
-        <td><button class="btn-link" type="button" onclick="go('person',${jsq(c.emp_id)})">${esc(c.caller?.name || c.emp_id)}</button><br><small>${esc(c.emp_id)}｜${esc(c.caller?.dept || '')}</small></td>
+        <td><button class="btn-link" type="button" onclick="go('person',${jsq(c.emp_id)})">${esc(c.emp_id)}</button><br><small>${esc(c.caller?.dept || '')}</small></td>
         <td class="num">${esc(c.ext)}</td><td>${esc(c.category || '')}</td>
         <td class="reason">${esc(c.question || '')}${c.answer ? `<br><small>回覆：${esc(c.answer)}</small>` : ''}</td>
         <td>${c.status === '待回電' ? `<span class="pill expiring">待回電</span><br><button class="btn-link" type="button" onclick="callDone(${Number(c.id)})">標為已回覆</button>` : '<span class="pill valid">已回覆</span>'}</td>
-        <td>${esc(c.handler?.name || c.handled_by || '')}</td></tr>`).join('') || '<tr><td colspan="7" class="empty">沒有符合的紀錄</td></tr>'}</tbody></table></div></section>`;
+        <td>${esc(c.handled_by || '')}</td></tr>`).join('') || '<tr><td colspan="7" class="empty">沒有符合的紀錄</td></tr>'}</tbody></table></div></section>`;
 
-  // 輸入員工編號 → 顯示來電者資料（姓名、單位、認證狀態、過去來電）
+  // 輸入員工編號 → 顯示來電者資料（單位、認證狀態、過去來電）
   let timer;
   $('cEmp').oninput = () => { clearTimeout(timer); timer = setTimeout(showCaller, 350); };
   async function showCaller() {
     const q = $('cEmp').value.trim().replace(/[%_\\,()]/g, '');
-    if (q.length < 3) { $('cWho').innerHTML = '<span class="hint">輸入員工編號後，這裡會顯示姓名、單位、認證狀態與過去來電。</span>'; return; }
+    if (q.length < 3) { $('cWho').innerHTML = '<span class="hint">輸入員工編號後，這裡會顯示單位、認證狀態與過去來電。</span>'; return; }
     const [{ data: st }, { data: past }] = await Promise.all([
-      sb.from('cert_status').select('emp_id,dept,status,status_code,ve:detail->activeCertificate->>valid_end_roc,teach:detail->>teachingHours,need:detail->>requiredTotalHours,staff(name,title)').ilike('emp_id', q).limit(1),
+      sb.from('cert_status').select('emp_id,dept,status,status_code,ve:detail->activeCertificate->>valid_end_roc,teach:detail->>teachingHours,need:detail->>requiredTotalHours,staff(title)').ilike('emp_id', q).limit(1),
       sb.from('call_logs').select('called_at,category,question,status').ilike('emp_id', q).order('called_at', { ascending: false }).limit(5)
     ]);
     const s = st && st[0];
     if (!s) { $('cWho').innerHTML = `<span class="warn-text">查無員工編號「${esc(q)}」，請再確認。</span>`; return; }
-    $('cWho').innerHTML = `<div class="call-card tone-${esc(s.status_code)}"><b>${esc(s.staff?.name || '')}</b> ${esc(s.emp_id)}｜${esc(s.dept)}｜${esc(s.staff?.title || '')}
+    $('cWho').innerHTML = `<div class="call-card tone-${esc(s.status_code)}"><b>${esc(s.emp_id)}</b>｜${esc(s.dept)}｜${esc(s.staff?.title || '')}
       <div>${esc(s.status)}${s.ve ? `｜效期至 ${esc(s.ve)}` : ''}｜點數 ${esc(s.teach)} / ${esc(s.need)}</div>
       <button class="btn-link" type="button" onclick="go('person',${jsq(s.emp_id)})">開啟完整個人頁 →</button>
       ${(past || []).length ? `<div class="hint" style="margin:4px 0 0">過去來電 ${past.length} 次：${past.map(p => `${new Date(p.called_at).toLocaleDateString('zh-TW')} ${esc(p.category || '')}${p.status === '待回電' ? '（待回電）' : ''}`).join('；')}</div>` : ''}</div>`;
@@ -1977,8 +1975,8 @@ async function renderCalls() {
   $('cfCat').onchange = e => { f.cat = e.target.value; renderCalls(); };
   $('cfSt').onchange = e => { f.status = e.target.value; renderCalls(); };
   $('cfQ').onchange = e => { f.q = e.target.value; renderCalls(); };
-  $('cfCsv').onclick = () => download(`來電紀錄_${today()}.csv`, [['時間', '員工編號', '姓名', '單位', '分機', '類別', '問題', '回覆', '狀態', '接聽'],
-    ...rows.map(c => [fmtTime(c.called_at), c.emp_id, c.caller?.name || '', c.caller?.dept || '', c.ext, c.category || '', c.question || '', c.answer || '', c.status, c.handler?.name || c.handled_by || ''])]);
+  $('cfCsv').onclick = () => download(`來電紀錄_${today()}.csv`, [['時間', '員工編號', '單位', '分機', '類別', '問題', '回覆', '狀態', '接聽'],
+    ...rows.map(c => [fmtTime(c.called_at), c.emp_id, c.caller?.dept || '', c.ext, c.category || '', c.question || '', c.answer || '', c.status, c.handled_by || ''])]);
   setTimeout(() => $('cExt').focus(), 0);
 }
 async function callDone(id) { const d = await act('call.update', { id, status: '已回覆' }); if (d) renderCalls(); }
@@ -2220,7 +2218,7 @@ async function renderPlanPage() {
   const leaders = [['leader', '計畫主持人'], ['teach_lead', '教學負責人']].map(([k, label]) => {
     const emp = (c[k] || '').trim(); const t = emp && T.all.find(x => x.emp_id.toLowerCase() === emp.toLowerCase());
     return `<label>${label}（員工編號）<input data-f="${k}" value="${esc(emp)}" ${editable ? '' : 'disabled'} placeholder="例如 N4181">
-      ${emp ? `<small>${t ? `${esc(t.staff?.name || '')}｜${esc(t.dept)}｜${t.ve ? `臨床教師認證有效至 ${esc(t.ve)}` : esc(t.status_code === 'valid' ? '本年度達標' : '目前無有效認證')}` : '不在本計畫範圍內或查無此人'}</small>` : ''}</label>`;
+      ${emp ? `<small>${t ? `${esc(t.dept)}｜${t.ve ? `臨床教師認證有效至 ${esc(t.ve)}` : esc(t.status_code === 'valid' ? '本年度達標' : '目前無有效認證')}` : '不在本計畫範圍內或查無此人'}</small>` : ''}</label>`;
   }).join('');
   const teacherPanel = `<div class="plan-auto"><div class="group-label">系統帶入：本計畫範圍的教師現況（教師認證、教師發展）</div>
     <div class="score-dist">
@@ -2229,9 +2227,9 @@ async function renderPlanPage() {
       <div class="sd bonus"><b class="num">${coreN}</b><span>核心教師</span><small>有核心教師認證課程</small></div>
       <div class="sd"><b class="num">${lectN}</b><span>師培講師</span><small>擔任教學能力提升講師</small></div>
     </div>
-    <details class="plan-tlist"><summary>教師名單（${T.teachers.length} 人）：姓名、單位、職稱、認證效期、教學能力提升、核心教師、師培講師</summary>
-      <div class="table-wrap"><table><thead><tr><th>姓名</th><th>員工編號</th><th>單位</th><th>職稱</th><th>認證效期至</th><th>教學能力提升</th><th>核心教師</th><th>師培講師</th></tr></thead><tbody>
-      ${T.teachers.slice(0, 500).map(t => `<tr><td>${esc(t.staff?.name || '')}</td><td><button class="btn-link" type="button" onclick="go('person',${jsq(t.emp_id)})">${esc(t.emp_id)}</button></td><td>${esc(t.dept)}</td><td>${esc(t.staff?.title || '')}</td>
+    <details class="plan-tlist"><summary>教師名單（${T.teachers.length} 人）：員工編號、單位、職稱、認證效期、教學能力提升、核心教師、師培講師</summary>
+      <div class="table-wrap"><table><thead><tr><th>員工編號</th><th>單位</th><th>職稱</th><th>認證效期至</th><th>教學能力提升</th><th>核心教師</th><th>師培講師</th></tr></thead><tbody>
+      ${T.teachers.slice(0, 500).map(t => `<tr><td><button class="btn-link" type="button" onclick="go('person',${jsq(t.emp_id)})">${esc(t.emp_id)}</button></td><td>${esc(t.dept)}</td><td>${esc(t.staff?.title || '')}</td>
         <td>${esc(t.ve || (t.track_type === 'physician' ? '本年度達標' : ''))}</td><td class="num">${n(t.teach)}</td><td>${(t.core || []).length ? [...new Set(t.core.map(x => x.item))].map(esc).join('、') : ''}</td><td class="num">${Number(t.lect) > 0 ? n(t.lect) + ' 小時' : ''}</td></tr>`).join('')}
       </tbody></table></div>${T.teachers.length > 500 ? '<p class="hint">僅顯示前 500 人，完整名單請按「下載教師名單」。</p>' : ''}
       <button class="btn btn-ghost" type="button" id="planTeacherCsv">下載教師名單（CSV）</button></details></div>`;
@@ -2276,8 +2274,8 @@ async function renderPlanPage() {
   };
   if ($('planSave')) $('planSave').onclick = save(false);
   if ($('planSubmit')) $('planSubmit').onclick = save(true);
-  if ($('planTeacherCsv')) $('planTeacherCsv').onclick = () => download(`${plan.title}_教師名單.csv`, [['姓名', '員工編號', '單位', '職稱', '認證效期至', '教學能力提升', '核心教師', '師培講師時數'],
-    ...T.teachers.map(t => [t.staff?.name, t.emp_id, t.dept, t.staff?.title, t.ve || '', n(t.teach), [...new Set((t.core || []).map(x => x.item))].join('、'), n(t.lect)])]);
+  if ($('planTeacherCsv')) $('planTeacherCsv').onclick = () => download(`${plan.title}_教師名單.csv`, [['員工編號', '單位', '職稱', '認證效期至', '教學能力提升', '核心教師', '師培講師時數'],
+    ...T.teachers.map(t => [t.emp_id, t.dept, t.staff?.title, t.ve || '', n(t.teach), [...new Set((t.core || []).map(x => x.item))].join('、'), n(t.lect)])]);
 }
 function reviewPlan(id, approve) { act('plan.review', { id, approve, comment: $('planCm') ? $('planCm').value : '' }, () => { state.planId = null; renderPlanPage(); }); }
 
@@ -2448,11 +2446,11 @@ async function renderVs() {
   const shown = (S.tab === 'all' ? vs : core).filter(r => (!S.dept || (r.dept || '（未註明）') === S.dept)
     && (pool || S.tier === '' || tierOf(r) === Number(S.tier))
     && (!pool || !S.type || r.items.includes(S.type)) && (!pool || !S.act || ACT_F[S.act][1](r))
-    && (!S.q || r.emp_id.toLowerCase().includes(S.q.toLowerCase()) || (r.staff?.name || '').includes(S.q)));
+    && (!S.q || r.emp_id.toLowerCase().includes(S.q.toLowerCase())));
   const avg = vs.length ? r1(vs.reduce((s, r) => s + Number(r.a.score), 0) / vs.length) : 0;
   const tierN = b => vs.filter(r => tierOf(r) === b).length;
   const sign = v => (v > 0 ? '+' : '') + v;
-  const nm = r => `<button class="btn-link" type="button" onclick="go('person',${jsq(r.emp_id)})">${esc(r.staff?.name || r.emp_id)}</button>${isVip(r) ? ' <span class="vip-tag" title="高階主管：董事、院長、執行長、顧問等職稱或 9 職等以上">高階</span>' : ''}<br><small class="muted">${esc(r.emp_id)}</small>`;
+  const nm = r => `<button class="btn-link" type="button" onclick="go('person',${jsq(r.emp_id)})">${esc(r.emp_id)}</button>${isVip(r) ? ' <span class="vip-tag" title="高階主管：董事、院長、執行長、顧問等職稱或 9 職等以上">高階</span>' : ''}`;
   const actRows = r => !r.acts.length ? '<p class="hint" style="margin:6px 0">尚無登錄的教學活動。</p>' : `<table class="vs-acts"><thead><tr><th>日期</th><th>類型</th><th class="num">時數</th><th>場域／工作坊</th><th>備註</th>${isAdmin() ? '<th></th>' : ''}</tr></thead><tbody>
     ${r.acts.map(a => `<tr${Number(a.act_date.slice(0, 4)) === cy ? '' : ' class="muted"'}><td>${esc(a.act_date)}</td><td>${esc(CORE_KIND[a.kind] || a.kind)}</td><td class="num">${r1(a.hours)}</td><td>${esc(a.place || '')}</td><td>${esc(a.note || '')}</td>
       ${isAdmin() ? `<td><button class="btn-link danger" type="button" onclick="vsDelAct(${Number(a.id)})">刪除</button></td>` : ''}</tr>`).join('')}</tbody></table>`;
@@ -2461,10 +2459,10 @@ async function renderVs() {
   const canPick = r => tierOf(r) <= 0;
   state.vsAll = vs; state.vsPickable = shown.filter(canPick).map(r => r.emp_id);
   const pickAll = state.vsPickable.length && state.vsPickable.every(e => S.sel.has(e));
-  const allTable = `<table><thead><tr><th style="width:36px">${state.vsPickable.length ? `<input type="checkbox" id="vsAllBox" aria-label="全選目前清單中 0 分與 −5 分者" title="全選目前清單中 0 分與 −5 分者" ${pickAll ? 'checked' : ''} onchange="vsPickAll(this.checked)">` : ''}</th><th>姓名</th><th>科部</th><th>職稱</th><th class="num">今年時數</th><th class="num">教學能力提升</th><th class="num">基本分</th><th class="num">核心加分</th><th class="num">年度分數</th><th>核心教師</th></tr></thead><tbody>
+  const allTable = `<table><thead><tr><th style="width:36px">${state.vsPickable.length ? `<input type="checkbox" id="vsAllBox" aria-label="全選目前清單中 0 分與 −5 分者" title="全選目前清單中 0 分與 −5 分者" ${pickAll ? 'checked' : ''} onchange="vsPickAll(this.checked)">` : ''}</th><th>員工編號</th><th>科部</th><th>職稱</th><th class="num">今年時數</th><th class="num">教學能力提升</th><th class="num">基本分</th><th class="num">核心加分</th><th class="num">年度分數</th><th>核心教師</th></tr></thead><tbody>
     ${shown.map(r => `<tr><td>${canPick(r) ? `<input type="checkbox" class="vs-pick" value="${esc(r.emp_id)}" aria-label="勾選提醒" ${S.sel.has(r.emp_id) ? 'checked' : ''} onchange="vsPick(this.value,this.checked)">` : ''}</td><td>${nm(r)}</td><td>${esc(r.dept || '')}</td><td>${esc(r.staff?.title || '')}</td><td class="num">${r1(r.a.hours)}</td><td class="num">${r1(r.a.teaching)}</td>
       <td class="num">${sign(tierOf(r))}</td><td class="num">${Number(r.a.bonus) ? '+' + r1(r.a.bonus) : '—'}</td><td class="num"><b>${r1(r.a.score)}</b></td><td style="white-space:nowrap">${r.isCore ? `<span class="pill eligible">核心教師</span>${isAdmin() && !actErr ? ` <button class="btn btn-ghost" type="button" onclick="vsAddAct(${jsq(r.emp_id)})">＋登錄</button>` : ''}` : ''}</td></tr>`).join('')}</tbody></table>`;
-  const coreTable = `<table><thead><tr><th>姓名</th><th>科部</th><th>核心教師課程</th><th class="num">今年課程</th><th class="num">核心場域教學</th><th class="num">工作坊 facilitator</th><th class="num">核心加分</th><th class="num">年度分數</th><th></th></tr></thead><tbody>
+  const coreTable = `<table><thead><tr><th>員工編號</th><th>科部</th><th>核心教師課程</th><th class="num">今年課程</th><th class="num">核心場域教學</th><th class="num">工作坊 facilitator</th><th class="num">核心加分</th><th class="num">年度分數</th><th></th></tr></thead><tbody>
     ${shown.map(r => `<tr><td>${nm(r)}</td><td>${esc(r.dept || '')}</td><td><small>${esc(r.items.join('、'))}</small></td>
       <td class="num">${r.courseH || '—'}</td><td class="num">${r.fieldH || '—'}</td><td class="num">${r.faciH || '—'}</td>
       <td class="num">${Number(r.a.bonus) ? '+' + r1(r.a.bonus) : '—'}${Number(r.a.bonus) >= Number(r.a.bonusCap) ? '<br><small class="muted">已達上限</small>' : ''}</td><td class="num"><b>${r1(r.a.score)}</b></td>
@@ -2492,7 +2490,7 @@ async function renderVs() {
       ${list.length ? `<div class="table-wrap"><table><thead><tr><th>上課日</th><th>場次</th><th class="num">時數</th><th class="num">通過人次</th><th>已登錄 facilitator</th><th></th></tr></thead><tbody>
         ${list.map((s, i) => { const R = regd(s), lc = lectOf(s).filter(r => !R.some(a => a.emp_id === r.emp_id));
           return `<tr><td style="white-space:nowrap">${esc(roc(s.date))}</td><td>${esc(s.title)}<br><small class="muted">${esc(s.org)}</small></td><td class="num">${esc(s.hours)}</td><td class="num">${esc(s.passed)}</td>
-          <td>${R.length ? R.map(a => `<span class="pill valid" style="margin:1px">${esc(nameOf(a.emp_id) || a.emp_id)}</span>`).join(' ') : '<span class="muted">—</span>'}${lc.length ? `<br><small class="muted">報表講師尚未登錄：${lc.length} 位</small>` : ''}</td>
+          <td>${R.length ? R.map(a => `<span class="pill valid" style="margin:1px">${esc(a.emp_id)}</span>`).join(' ') : '<span class="muted">—</span>'}${lc.length ? `<br><small class="muted">報表講師尚未登錄：${lc.length} 位</small>` : ''}</td>
           <td>${isAdmin() && !actErr ? `<button class="btn btn-ghost" type="button" onclick="vsSessDlg(${i})">登錄 facilitator</button>` : ''}</td></tr>`; }).join('')}</tbody></table></div>` : '<p class="hint">這一類目前沒有場次。</p>'}`;
   }
   const actCell = s => s.n ? `<b>${s.n}</b> 次・${s.h} 小時<br><small class="muted">最近 ${roc(s.last)}</small>` : '<span class="muted">—</span>';
@@ -2500,7 +2498,7 @@ async function renderVs() {
     return `<button type="button" class="pool-card ${S.type === t ? 'on' : ''}" onclick="state.vs.type=${S.type === t ? "''" : jsq(t)};renderVs()">
       <b>${esc(t)}</b><span class="num">${L.length} 人</span>
       <small>場域帶教 ${L.filter(r => r.fieldAll.n).length}・facilitator ${L.filter(r => r.faciAll.n).length}</small></button>`; }).join('')}</div>`;
-  const poolTable = `<table><thead><tr><th>姓名</th><th>科部</th><th>職稱</th><th>核心教師種類（取得日期）</th><th>核心場域帶教</th><th>工作坊 facilitator</th><th></th></tr></thead><tbody>
+  const poolTable = `<table><thead><tr><th>員工編號</th><th>科部</th><th>職稱</th><th>核心教師種類（取得日期）</th><th>核心場域帶教</th><th>工作坊 facilitator</th><th></th></tr></thead><tbody>
     ${shown.map(r => `<tr><td>${nm(r)}</td><td>${esc(r.dept || '')}</td><td>${esc(r.staff?.title || '')}</td>
       <td>${r.items.map(i => `<span class="pill ${i === S.type ? 'valid' : 'eligible'}" style="margin:1px">${esc(i)}<small>（${roc(r.since[i])}）</small></span>`).join(' ')}</td>
       <td>${actCell(r.fieldAll)}</td><td>${actCell(r.faciAll)}</td>
@@ -2525,7 +2523,7 @@ async function renderVs() {
         <div class="seg">${[['all', `全部主治醫師（${vs.length}）`], ['core', `核心教師・今年分數（${core.length}）`], ['pool', '核心師資庫'], ['sessions', '工作坊場次']].map(([v, t]) => `<button type="button" class="${S.tab === v ? 'is-active' : ''}" onclick="state.vs.tab='${v}';renderVs()">${t}</button>`).join('')}</div>
         ${sessTab ? '' : `<select id="vsDept"><option value="">全部科部</option>${depts.map(d => `<option ${d === S.dept ? 'selected' : ''}>${esc(d)}</option>`).join('')}</select>`}
         ${pool ? `<select id="vsAct"><option value="">全部（不論有無教學活動）</option>${Object.entries(ACT_F).map(([k, [t]]) => `<option value="${k}" ${S.act === k ? 'selected' : ''}>${t}</option>`).join('')}</select>` : ''}
-        ${sessTab ? '' : `<input id="vsQ" type="search" placeholder="姓名或員工編號" value="${esc(S.q)}">`}
+        ${sessTab ? '' : `<input id="vsQ" type="search" placeholder="員工編號" value="${esc(S.q)}">`}
         ${!pool && S.tier !== '' ? `<span class="tag">基本分 ${esc(S.tier)} 分 <button class="btn-link" type="button" onclick="state.vs.tier='';renderVs()">✕</button></span>` : ''}
         ${pool && S.type ? `<span class="tag">${esc(S.type)} <button class="btn-link" type="button" onclick="state.vs.type='';renderVs()">✕</button></span>` : ''}
         ${sessTab ? '' : '<button class="btn btn-ghost" type="button" id="vsCsv">下載 CSV</button>'}
@@ -2544,12 +2542,12 @@ async function renderVs() {
   $('vsQ').onchange = e => { S.q = e.target.value.trim(); renderVs(); };
   if ($('vsAct')) $('vsAct').onchange = e => { S.act = e.target.value; renderVs(); };
   if (pool) { $('vsCsv').onclick = () => download(`核心師資庫${S.type ? '_' + S.type : ''}.csv`, [
-    ['員工編號', '姓名', '科部', '職稱', '核心教師種類', '各種類取得日期', '核心場域帶教次數', '核心場域帶教時數', '最近帶教日期', 'facilitator次數', 'facilitator時數', '最近facilitator日期'],
-    ...shown.map(r => [r.emp_id, r.staff?.name || '', r.dept || '', r.staff?.title || '', r.items.join('、'), r.items.map(i => `${i}:${r.since[i] || ''}`).join('；'),
+    ['員工編號', '科部', '職稱', '核心教師種類', '各種類取得日期', '核心場域帶教次數', '核心場域帶教時數', '最近帶教日期', 'facilitator次數', 'facilitator時數', '最近facilitator日期'],
+    ...shown.map(r => [r.emp_id, r.dept || '', r.staff?.title || '', r.items.join('、'), r.items.map(i => `${i}:${r.since[i] || ''}`).join('；'),
       r.fieldAll.n, r.fieldAll.h, r.fieldAll.last, r.faciAll.n, r.faciAll.h, r.faciAll.last])]); return; }
   $('vsCsv').onclick = () => download(`主治醫師_${cy - 1911}年度考核與核心教師.csv`, [
-    ['員工編號', '姓名', '科部', '職稱', '今年時數', '教學能力提升', '基本分', '核心教師課程時數(今年)', '核心場域教學時數(今年)', '工作坊facilitator時數(今年)', '核心加分', '年度分數', '核心教師', '核心教師課程項目'],
-    ...shown.map(r => [r.emp_id, r.staff?.name || '', r.dept || '', r.staff?.title || '', r1(r.a.hours), r1(r.a.teaching), tierOf(r), r.courseH, r.fieldH, r.faciH, r1(r.a.bonus), r1(r.a.score), r.isCore ? '是' : '', r.items.join('、')])]);
+    ['員工編號', '科部', '職稱', '今年時數', '教學能力提升', '基本分', '核心教師課程時數(今年)', '核心場域教學時數(今年)', '工作坊facilitator時數(今年)', '核心加分', '年度分數', '核心教師', '核心教師課程項目'],
+    ...shown.map(r => [r.emp_id, r.dept || '', r.staff?.title || '', r1(r.a.hours), r1(r.a.teaching), tierOf(r), r.courseH, r.fieldH, r.faciH, r1(r.a.bonus), r1(r.a.score), r.isCore ? '是' : '', r.items.join('、')])]);
 }
 // 依場次登錄 facilitator：列出全部核心教師，報表列為該課程講師者預先勾選，已登錄者不可再選
 function vsSessDlg(i) {
@@ -2567,10 +2565,10 @@ function vsSessDlg(i) {
     ${future ? '<p class="hint" style="color:var(--crimson)">這一場還沒到上課日，上課後才能登錄。</p>' : ''}
     <div class="vs-batch-row"><label>上課日 <input type="date" name="act_date" required max="${today()}" value="${esc(future ? today() : s.date)}"></label>
       <label>每人時數 <input type="number" name="hours" required min="0.1" max="24" step="0.1" value="${esc(s.hours || 1)}"></label></div>
-    <input type="search" id="vsBatchQ" placeholder="搜尋姓名、員工編號或科部" style="margin:6px 0">
-    <div class="vs-batch-list">${sorted.map(r => `<label data-k="${esc(`${r.emp_id} ${r.staff?.name || ''} ${r.dept || ''}`.toLowerCase())}">
+    <input type="search" id="vsBatchQ" placeholder="搜尋員工編號或科部" style="margin:6px 0">
+    <div class="vs-batch-list">${sorted.map(r => `<label data-k="${esc(`${r.emp_id} ${r.dept || ''}`.toLowerCase())}">
       <input type="checkbox" name="emp" value="${esc(r.emp_id)}" ${done.has(r.emp_id) ? 'disabled' : lect.has(r.emp_id) ? 'checked' : ''}>
-      <span>${esc(r.staff?.name || r.emp_id)} <small class="muted">${esc(r.emp_id)}｜${esc(r.dept || '')}</small></span>
+      <span>${esc(r.emp_id)} <small class="muted">${esc(r.dept || '')}</small></span>
       ${done.has(r.emp_id) ? '<span class="pill valid">已登錄</span>' : lect.has(r.emp_id) ? '<span class="pill eligible">報表講師</span>' : ''}</label>`).join('')}</div>
     <p class="hint">只列出已是核心教師的主治醫師。每人依時數加分（1 小時 1 分，與核心教師課程合計年度上限 20 分）。已勾選 <b id="vsBatchN">0</b> 位。</p>
     <button class="btn btn-primary" type="submit">登錄勾選的教師</button></form>`;
@@ -2585,7 +2583,7 @@ function vsSessDlg(i) {
     if (!confirm(`確定登錄 ${emps.length} 位為「${s.title}」的 facilitator？`)) return;
     const d = await act('core.addBatch', { emp_ids: emps, kind: 'facilitator', act_date: f.get('act_date'), hours: f.get('hours'), place: s.title });
     if (d) {
-      if ((d.skipped || []).length) toast(`${d.message}｜略過：${d.skipped.map(x => `${nameOf(x.emp_id) || x.emp_id}（${x.reason}）`).join('、')}`, false);
+      if ((d.skipped || []).length) toast(`${d.message}｜略過：${d.skipped.map(x => `${x.emp_id}（${x.reason}）`).join('、')}`, false);
       dlg.close(); renderVs();
     }
   };
@@ -2611,7 +2609,7 @@ function vsRemind() {
   const L = (state.vsAll || []).filter(r => state.vs.sel.has(r.emp_id));
   if (!L.length) return toast('請先勾選要提醒的醫師', false);
   const vip = L.filter(isVip);
-  if (vip.length && !confirm(`勾選名單中有 ${vip.length} 位高階主管：\n${vip.slice(0, 15).map(r => `${r.staff?.name || r.emp_id}（${r.staff?.title || ''}）`).join('、')}${vip.length > 15 ? '…' : ''}\n\n確定要一起寄提醒嗎？按「取消」可回到名單取消勾選。`)) return;
+  if (vip.length && !confirm(`勾選名單中有 ${vip.length} 位高階主管：\n${vip.slice(0, 15).map(r => `${r.emp_id}（${r.staff?.title || ''}）`).join('、')}${vip.length > 15 ? '…' : ''}\n\n確定要一起寄提醒嗎？按「取消」可回到名單取消勾選。`)) return;
   const yr = Number(today().slice(0, 4)) - 1911;
   const lookup = `${location.origin}${location.pathname}#lookup`;
   // 線上課程 100 分鐘＝2 小時（50 分鐘計 1 小時）→ 基本分達「2 至 3 小時」級的 5 分
@@ -2731,7 +2729,7 @@ async function renderNursing() {
   // ⑥ 人員名單（點單位、能階或狀態篩選）
   const stOk = r => !F.status || (F.status === 'submit' ? ready(r) : F.status === 'pend' ? pending.has(r.emp_id) : F.status === 'sen3no' ? sen3(r) && !isValid(r) : cls(r) === F.status);
   const people = scoped.filter(r => (!F.unit || (r.dept || '（未註明）') === F.unit) && stOk(r)
-    && (!F.q || r.emp_id.toLowerCase().includes(F.q.toLowerCase()) || (r.staff?.name || '').includes(F.q)));
+    && (!F.q || r.emp_id.toLowerCase().includes(F.q.toLowerCase())));
   people.sort((a, b) => (a.dept || '').localeCompare(b.dept || '') || (a.ve || '9').localeCompare(b.ve || '9'));
   state.nbCan = people.filter(canSubmit).map(r => r.emp_id);
   const tag = (k, v) => v ? `<b>${esc(k)}</b> ${esc(v)}　<button class="btn-link" type="button" onclick="state.nf.${k === '單位' ? 'unit' : k === '能階' ? 'level' : 'status'}='';renderNursing()">✕</button>` : '';
@@ -2741,7 +2739,7 @@ async function renderNursing() {
         <td class="num">${esc(r.teach)} / ${esc(r.need)}</td><td class="reason">${esc(r.reason)}</td></tr>`;
   const listTools = `<div class="filters" style="align-items:center">
         <select id="nbSt" style="width:auto"><option value="">所有狀態</option><option value="submit" ${F.status === 'submit' ? 'selected' : ''}>${readyLabel}</option><option value="pend" ${F.status === 'pend' ? 'selected' : ''}>已提報・審核中</option><option value="sen3no" ${F.status === 'sen3no' ? 'selected' : ''}>執登滿 3 年・尚未持有效認證</option>${Object.keys(CLS).map(k => `<option value="${k}" ${F.status === k ? 'selected' : ''}>${CLS[k][0]}</option>`).join('')}</select>
-        <input id="nbQ" type="search" placeholder="員工編號或姓名" value="${esc(F.q)}" style="flex:1;min-width:160px">
+        <input id="nbQ" type="search" placeholder="員工編號" value="${esc(F.q)}" style="flex:1;min-width:160px">
         <button class="btn btn-ghost" type="button" id="nbCsv">下載名單</button></div>
       ${people.some(canSubmit) ? `<div class="nb-submit"><span>已勾選 <b id="nbSelN">${state.nbSel.size}</b> 人</span>
         <button class="btn btn-ghost" type="button" onclick="nbSelAll()">勾選名單中可提報的 ${people.filter(canSubmit).length} 人</button>
@@ -2788,8 +2786,8 @@ async function renderNursing() {
       ${people.length > 500 ? '<p class="hint">畫面顯示前 500 人，完整名單請下載。</p>' : ''}</section>`}`;
   $('nbSt').onchange = e => { F.status = e.target.value; renderNursing(); };
   $('nbQ').onchange = e => { F.q = e.target.value.trim(); renderNursing(); };
-  $('nbCsv').onclick = () => download(`護理部認證名單_${today()}.csv`, [['員工編號', '姓名', '單位', '職稱', '能階', '執登滿3年', '狀態', '效期至', '教學點數', '應達', '說明'],
-    ...people.map(r => [r.emp_id, nameOf(r.emp_id), r.dept, r.staff?.title || '', N_LEVEL(r.staff?.title), sen3(r) ? '是' : '否', CLS[cls(r)][0], r.valid_end || '', r.teach, r.need, r.reason])]);
+  $('nbCsv').onclick = () => download(`護理部認證名單_${today()}.csv`, [['員工編號', '單位', '職稱', '能階', '執登滿3年', '狀態', '效期至', '教學點數', '應達', '說明'],
+    ...people.map(r => [r.emp_id, r.dept, r.staff?.title || '', N_LEVEL(r.staff?.title), sen3(r) ? '是' : '否', CLS[cls(r)][0], r.valid_end || '', r.teach, r.need, r.reason])]);
   if ($('nbUnitCsv')) $('nbUnitCsv').onclick = () => download(`護理部各單位認證率_${today()}.csv`, [['單位', '人數', '有效認證', '認證率(%)', '執登滿3年', '滿3年未認證', '一年內到期', '可提報', '已過期'],
     ...uRows.map(u => [u.u, u.n, u.v, u.rate, u.s3, u.s3no, u.soon, u.can, u.exp])]);
 }
@@ -2949,8 +2947,8 @@ async function pgCopy(kind) {
 }
 function pgCsv() {
   const list = pgSelected(); if (!list.length) return toast('請先勾選人員', false);
-  download(`完成率提醒名單_${state.pg.group || ''}_${today()}.csv`, [['員工編號', '姓名', '信箱', '單位', '職稱', '身分', '目前點數', '應完成', '狀態', '說明'],
-    ...list.map(r => [r.emp_id, nameOf(r.emp_id), mailOf(r.emp_id), r.dept, r.staff?.title || '', pgGroup(r), hoursOf(r), r.need, String(r.status || '').replace(/^[^\p{L}\p{N}]+/u, ''), r.reason])]);
+  download(`完成率提醒名單_${state.pg.group || ''}_${today()}.csv`, [['員工編號', '信箱', '單位', '職稱', '身分', '目前點數', '應完成', '狀態', '說明'],
+    ...list.map(r => [r.emp_id, mailOf(r.emp_id), r.dept, r.staff?.title || '', pgGroup(r), hoursOf(r), r.need, String(r.status || '').replace(/^[^\p{L}\p{N}]+/u, ''), r.reason])]);
 }
 // 以使用者自己的郵件程式（Outlook）開啟新郵件，收件人放密件副本；每批 25 人，避免連結過長（Outlook 約 2000 字元上限）
 function pgMail() {
@@ -3591,7 +3589,7 @@ async function renderShare(newToken) {
   const t = today();
   const state_ = r => r.revoked_at ? '<span class="pill expired">已停用</span>' : r.expires_on && r.expires_on < t ? '<span class="pill expiring">已到期</span>' : '<span class="pill valid">使用中</span>';
   box.innerHTML = `
-    <p class="hint" style="margin-top:0">讓其他院內系統（例如工作坊報名網站）每天自動讀取目前有效的臨床教師名單：員工代號、姓名（可選）、單位、職類、認證效期。不含身分證字號。
+    <p class="hint" style="margin-top:0">讓其他院內系統（例如工作坊報名網站）每天自動讀取目前有效的臨床教師名單：員工代號、單位、職類、認證效期。不含姓名與身分證字號。
       金鑰只在建立時顯示一次；對方必須放在<b>伺服器端</b>（例如排程），不可寫進網頁程式。每次讀取都會記錄，可隨時停用。</p>
     ${newToken ? `<div class="note" style="border-left:4px solid var(--warning)"><b>新金鑰（只顯示這一次，請現在複製交給對方）：</b><br>
       <code id="shareTok" style="user-select:all;word-break:break-all">${esc(newToken)}</code>
@@ -3599,19 +3597,18 @@ async function renderShare(newToken) {
     <form id="shareForm" class="inline-form">
       <label>用途／對象<input id="shName" maxlength="60" placeholder="例如 工作坊報名網站（○○○）" required></label>
       <label>到期日（可空白）<input id="shExp" type="date" min="${t}"></label>
-      <label>欄位<select id="shFields"><option value="with_name">含姓名</option><option value="no_name">不含姓名</option></select></label>
       <button class="btn btn-primary" style="width:auto" type="submit">建立授權金鑰</button>
     </form>
     <p class="hint">讀取網址：<code style="user-select:all">${esc(endpoint)}</code>（JSON）；加上 <code>?format=csv</code> 取得 CSV。金鑰放在 <code>x-api-key</code> 標頭。</p>
-    <div class="table-wrap"><table><thead><tr><th>用途／對象</th><th>金鑰末 4 碼</th><th>欄位</th><th>狀態</th><th>到期日</th><th>最近讀取</th><th>讀取次數</th><th>建立</th><th></th></tr></thead><tbody>
-      ${rows.map(r => `<tr><td>${esc(r.name)}</td><td><code>…${esc(r.token_hint)}</code></td><td>${r.fields === 'with_name' ? '含姓名' : '不含姓名'}</td><td>${state_(r)}</td>
+    <div class="table-wrap"><table><thead><tr><th>用途／對象</th><th>金鑰末 4 碼</th><th>狀態</th><th>到期日</th><th>最近讀取</th><th>讀取次數</th><th>建立</th><th></th></tr></thead><tbody>
+      ${rows.map(r => `<tr><td>${esc(r.name)}</td><td><code>…${esc(r.token_hint)}</code></td><td>${state_(r)}</td>
         <td>${esc(r.expires_on || '—')}</td><td>${esc(r.last_used_at ? fmtTime(r.last_used_at) : '尚未讀取')}</td><td class="num">${r.use_count}</td>
         <td>${esc(fmtTime(r.created_at))}<br><small class="muted">${esc(r.created_by)}</small></td>
-        <td>${r.revoked_at ? '' : `<button class="btn btn-ghost" type="button" style="width:auto" onclick="shareRevoke(${jsq(r.id)},${jsq(r.name)})">停用</button>`}</td></tr>`).join('') || '<tr><td colspan="9" class="empty">尚未建立任何授權</td></tr>'}
+        <td>${r.revoked_at ? '' : `<button class="btn btn-ghost" type="button" style="width:auto" onclick="shareRevoke(${jsq(r.id)},${jsq(r.name)})">停用</button>`}</td></tr>`).join('') || '<tr><td colspan="8" class="empty">尚未建立任何授權</td></tr>'}
     </tbody></table></div>`;
   $('shareForm').onsubmit = async e => {
     e.preventDefault();
-    const d = await act('share.create', { name: $('shName').value, expires_on: $('shExp').value || null, fields: $('shFields').value });
+    const d = await act('share.create', { name: $('shName').value, expires_on: $('shExp').value || null });
     if (d) renderShare(d.token);
   };
 }
