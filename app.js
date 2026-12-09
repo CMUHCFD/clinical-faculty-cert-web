@@ -625,6 +625,7 @@ function recordsTable(records, info, ref) {
 }
 // ───────── 網站版本紀錄（頁尾「版本紀錄」，師培中心人員可看）；更新程式時在最前面加一筆，並同步 index.html 的 ?v= ─────────
 const SITE_VERSIONS = [
+  ['20261209a', '2026-12-09', ['護理部概況「需要關注的單位」與單位卡改顯示「臨床教師／執登滿 3 年」，與認證率的分子分母一致']],
   ['20261208a', '2026-12-08', ['護理部概況預設只算護理部各單位與兒童醫院各護理站（可切換護理部、兒童醫院護理站或全部護理人員）', '新增「執登滿 3 年」與「滿 3 年・尚未持有效認證」人數，各單位表格與下載檔同步加入', '「選擇要監測的單位」可一鍵加選護理部全部、兒童醫院護理站、加護／呼吸照護單位', '認證率改為「臨床教師人數 ÷ 執登滿 3 年人數」']],
   ['20261123a', '2026-11-23', ['取消個人與主管線上提報臨床教師認證：護理部概況、到期與提報、個人頁不再有提報按鈕，主管改為只看「已符合資格」名單；只有師培中心可代為登錄']],
   ['20261120a', '2026-11-20', ['初次認證與中途申請的預計效期改為「決議通過之次月 1 日起，至第四年 12/31」（3＋N 年，不超過四年）；認證規範頁的過渡規定同步更新']],
@@ -2753,7 +2754,7 @@ async function renderNursing() {
       ${[...uRows].sort((a, b) => a.u.localeCompare(b.u, 'zh-Hant')).map(u => { const L = people.filter(r => (r.dept || '（未註明）') === u.u);
         return `<details class="nb-tree" data-u="${esc(u.u)}" ontoggle="nfToggle(this)" ${(filtering ? L.length : nfOpen.has(u.u)) ? 'open' : ''}>
         <summary><span class="nb-l" title="${esc(u.u)}">${esc(u.u)}</span><span class="nb-t ${u.rate < 30 ? 'low' : ''}"><i style="width:${Math.min(100, u.rate)}%"></i></span><span class="num">${u.rate}%</span>
-          <small>${u.v} / ${u.n} 人有效・滿 3 年 ${u.s3}（未認證 ${u.s3no}）${u.soon ? `・一年內到期 ${u.soon}` : ''}${u.can ? `・可提報 ${u.can}` : ''}${filtering ? `・符合 ${L.length}` : ''}</small></summary>
+          <small>臨床教師 ${u.v} / 滿 3 年 ${u.s3}（滿 3 年未認證 ${u.s3no}）・共 ${u.n} 人${u.soon ? `・一年內到期 ${u.soon}` : ''}${u.can ? `・可提報 ${u.can}` : ''}${filtering ? `・符合 ${L.length}` : ''}</small></summary>
         <div class="table-wrap"><table><thead><tr><th>提報</th><th>員工編號</th><th>職稱</th><th>狀態</th><th>效期至</th><th>教學點數</th><th>說明</th></tr></thead><tbody>
         ${L.map(r => pRow(r, false)).join('') || '<tr><td colspan="7" class="empty">沒有符合的人員</td></tr>'}</tbody></table></div></details>`; }).join('')}</section>`;
   $('content').innerHTML = `
@@ -2768,7 +2769,7 @@ async function renderNursing() {
     <section class="card"><h3>認證狀態分布</h3>${band}</section>
     ${uRows.length > 1 && !few ? `<section class="card"><h3>需要關注的單位</h3><p class="hint" style="margin:0 0 6px">5 人以上單位中，認證率最低的 5 個；點一下看名單。</p>
         ${watch.map(u => `<button type="button" class="nb-row" onclick="state.nf.unit=${esc(JSON.stringify(u.u))};renderNursing();document.getElementById('nbList').scrollIntoView({behavior:'smooth'})">
-          <span class="nb-l" title="${esc(u.u)}">${esc(u.u)}</span><span class="nb-t low"><i style="width:${Math.min(100, u.rate)}%"></i></span><span class="num">${u.rate}%</span><small>${u.v} / ${u.n}</small></button>`).join('') || '<div class="empty">無</div>'}</section>` : ''}
+          <span class="nb-l" title="${esc(u.u)}">${esc(u.u)}</span><span class="nb-t low"><i style="width:${Math.min(100, u.rate)}%"></i></span><span class="num">${u.rate}%</span><small>臨床教師 ${u.v} / 滿 3 年 ${u.s3}</small></button>`).join('') || '<div class="empty">無</div>'}</section>` : ''}
     <section class="card"><h3>未來 24 個月到期人數</h3>${exp}<p class="hint">提前安排展延：到期當年需完成展延時數。</p></section>
     ${few ? tree : `<section class="card"><h3>各單位（${uRows.length} 個）</h3>
       <div class="filters"><div class="seg">${[['rate', '認證率低→高'], ['n', '人數多→少'], ['soon', '即將到期多→少']].map(([v, s]) => `<button type="button" class="${sortKey === v ? 'is-active' : ''}" onclick="state.nfSort='${v}';renderNursing()">${s}</button>`).join('')}</div>
