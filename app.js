@@ -625,6 +625,7 @@ function recordsTable(records, info, ref) {
 }
 // ───────── 網站版本紀錄（頁尾「版本紀錄」，師培中心人員可看）；更新程式時在最前面加一筆，並同步 index.html 的 ?v= ─────────
 const SITE_VERSIONS = [
+  ['20261209d', '2026-12-09', ['外部串接授權：除了臨床教師，也可讀取核心教師與工作坊 facilitator 名單（一樣只有員工編號）；新金鑰提示改為請對方自己貼進 Supabase Secrets']],
   ['20261209c', '2026-12-09', ['依資訊室資安授權，人員一律只顯示員工編號：各名單、個人頁、免登入查詢、來電紀錄、使用紀錄、主治醫師專區、訓練計畫與所有下載檔都不再有姓名；「顯示姓名」按鈕取消；問題反映不再填姓名；外部串接名單也只提供員工編號', '醫策會上傳檔（衛福部規定格式）仍由您電腦上的名冊在瀏覽器內產生姓名與身分證字號，不經過雲端']],
   ['20261209b', '2026-12-09', ['管理頁新增「外部串接授權」：建立／停用金鑰，讓其他院內系統由伺服器端讀取目前有效的臨床教師名單（可選是否含姓名），每次讀取都有紀錄']],
   ['20261209a', '2026-12-09', ['護理部概況「需要關注的單位」與單位卡改顯示「臨床教師／執登滿 3 年」，與認證率的分子分母一致']],
@@ -3589,17 +3590,19 @@ async function renderShare(newToken) {
   const t = today();
   const state_ = r => r.revoked_at ? '<span class="pill expired">已停用</span>' : r.expires_on && r.expires_on < t ? '<span class="pill expiring">已到期</span>' : '<span class="pill valid">使用中</span>';
   box.innerHTML = `
-    <p class="hint" style="margin-top:0">讓其他院內系統（例如工作坊報名網站）每天自動讀取目前有效的臨床教師名單：員工代號、單位、職類、認證效期。不含姓名與身分證字號。
+    <p class="hint" style="margin-top:0">讓其他院內系統（例如工作坊報名網站）每天自動讀取三份名單，一律只有員工代號、單位、職類，不含姓名與身分證字號：
+      <b>臨床教師</b>（目前有效，含認證效期）、<b>核心教師</b>（上過核心教師認證課程，含種類）、<b>工作坊 facilitator</b>（師培中心在主治醫師專區登錄者）。
       金鑰只在建立時顯示一次；對方必須放在<b>伺服器端</b>（例如排程），不可寫進網頁程式。每次讀取都會記錄，可隨時停用。</p>
     ${newToken ? `<div class="note" style="border-left:4px solid var(--warning)"><b>新金鑰（只顯示這一次，請現在複製交給對方）：</b><br>
       <code id="shareTok" style="user-select:all;word-break:break-all">${esc(newToken)}</code>
-      <button class="btn btn-ghost" type="button" style="width:auto;margin-left:6px" onclick="navigator.clipboard.writeText($('shareTok').textContent).then(()=>toast('已複製金鑰'))">複製</button></div>` : ''}
+      <button class="btn btn-ghost" type="button" style="width:auto;margin-left:6px" onclick="navigator.clipboard.writeText($('shareTok').textContent).then(()=>toast('已複製金鑰'))">複製</button>
+      <br><small>請以私訊或當面交給對方，並請對方<b>自己貼進 Supabase 的 Secrets</b>，不要貼到群組、信件或 AI 助理的對話裡。</small></div>` : ''}
     <form id="shareForm" class="inline-form">
       <label>用途／對象<input id="shName" maxlength="60" placeholder="例如 工作坊報名網站（○○○）" required></label>
       <label>到期日（可空白）<input id="shExp" type="date" min="${t}"></label>
       <button class="btn btn-primary" style="width:auto" type="submit">建立授權金鑰</button>
     </form>
-    <p class="hint">讀取網址：<code style="user-select:all">${esc(endpoint)}</code>（JSON）；加上 <code>?format=csv</code> 取得 CSV。金鑰放在 <code>x-api-key</code> 標頭。</p>
+    <p class="hint">讀取網址：<code style="user-select:all">${esc(endpoint)}</code>（JSON，臨床教師）；<code>?list=core</code> 核心教師、<code>?list=facilitator</code> 工作坊 facilitator、<code>?list=all</code> 三份一次取得；加上 <code>&amp;format=csv</code> 取得 CSV。金鑰放在 <code>x-api-key</code> 標頭。</p>
     <div class="table-wrap"><table><thead><tr><th>用途／對象</th><th>金鑰末 4 碼</th><th>狀態</th><th>到期日</th><th>最近讀取</th><th>讀取次數</th><th>建立</th><th></th></tr></thead><tbody>
       ${rows.map(r => `<tr><td>${esc(r.name)}</td><td><code>…${esc(r.token_hint)}</code></td><td>${state_(r)}</td>
         <td>${esc(r.expires_on || '—')}</td><td>${esc(r.last_used_at ? fmtTime(r.last_used_at) : '尚未讀取')}</td><td class="num">${r.use_count}</td>
