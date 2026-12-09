@@ -625,6 +625,7 @@ function recordsTable(records, info, ref) {
 }
 // ───────── 網站版本紀錄（頁尾「版本紀錄」，師培中心人員可看）；更新程式時在最前面加一筆，並同步 index.html 的 ?v= ─────────
 const SITE_VERSIONS = [
+  ['20261209b', '2026-12-09', ['管理頁新增「外部串接授權」：建立／停用金鑰，讓其他院內系統由伺服器端讀取目前有效的臨床教師名單（可選是否含姓名），每次讀取都有紀錄']],
   ['20261209a', '2026-12-09', ['護理部概況「需要關注的單位」與單位卡改顯示「臨床教師／執登滿 3 年」，與認證率的分子分母一致']],
   ['20261208a', '2026-12-08', ['護理部概況預設只算護理部各單位與兒童醫院各護理站（可切換護理部、兒童醫院護理站或全部護理人員）', '新增「執登滿 3 年」與「滿 3 年・尚未持有效認證」人數，各單位表格與下載檔同步加入', '「選擇要監測的單位」可一鍵加選護理部全部、兒童醫院護理站、加護／呼吸照護單位', '認證率改為「臨床教師人數 ÷ 執登滿 3 年人數」']],
   ['20261123a', '2026-11-23', ['取消個人與主管線上提報臨床教師認證：護理部概況、到期與提報、個人頁不再有提報按鈕，主管改為只看「已符合資格」名單；只有師培中心可代為登錄']],
@@ -3559,7 +3560,10 @@ async function renderAdmin() {
     <section class="card"><h3>已開通帳號（${accounts.length}）</h3><div class="table-wrap"><table>
       <thead><tr><th>員工編號</th><th>角色</th><th>授權範圍</th><th>狀態</th><th>開通時間</th></tr></thead><tbody>
       ${accounts.map(a => `<tr><td>${empLabel(a.emp_id)}</td><td>${esc(ROLE_LABEL[a.role])}</td><td>${esc(a.scope_profession ? `${a.scope_profession}職類${(a.scope_units || []).length ? `（${a.scope_units.length} 個單位）` : ''}` : (a.scope_dept || '—'))}</td><td>${a.disabled ? '<span class="pill expired">停用</span>' : '<span class="pill valid">使用中</span>'}</td><td>${esc(fmtTime(a.created_at))}</td></tr>`).join('')}
-      </tbody></table></div></section>`;
+      </tbody></table></div></section>
+
+    <section class="card" id="shareCard"><h3>外部串接授權（臨床教師名單）</h3><div id="shareBody"><p class="hint">載入中…</p></div></section>`;
+  renderShare();
 
   $('codeForm').onsubmit = async e => {
     e.preventDefault();
@@ -3576,6 +3580,44 @@ async function renderAdmin() {
     e.preventDefault();
     act('admin.setRole', { emp_id: $('gEmp').value, role: $('gRole').value, scope_dept: $('gScope').value.trim(), scope_profession: $('gProf').value, disabled: $('gOff').checked }, renderAdmin);
   };
+}
+// 外部串接授權（2026-12-09）：管理者建立金鑰，讓其他院內系統由伺服器端讀取「目前有效的臨床教師名單」（Edge Function share）
+async function renderShare(newToken) {
+  const box = $('shareBody'); if (!box) return;
+  let rows;
+  try { rows = (await api('share.list')).rows || []; }
+  catch (e) { box.innerHTML = `<p class="hint">無法載入串接授權（${esc(e.message)}）。若剛更新網站，請確認後端已部署。</p>`; return; }
+  const endpoint = `${window.APP_CONFIG.url}/functions/v1/share`;
+  const t = today();
+  const state_ = r => r.revoked_at ? '<span class="pill expired">已停用</span>' : r.expires_on && r.expires_on < t ? '<span class="pill expiring">已到期</span>' : '<span class="pill valid">使用中</span>';
+  box.innerHTML = `
+    <p class="hint" style="margin-top:0">讓其他院內系統（例如工作坊報名網站）每天自動讀取目前有效的臨床教師名單：員工代號、姓名（可選）、單位、職類、認證效期。不含身分證字號。
+      金鑰只在建立時顯示一次；對方必須放在<b>伺服器端</b>（例如排程），不可寫進網頁程式。每次讀取都會記錄，可隨時停用。</p>
+    ${newToken ? `<div class="note" style="border-left:4px solid var(--warning)"><b>新金鑰（只顯示這一次，請現在複製交給對方）：</b><br>
+      <code id="shareTok" style="user-select:all;word-break:break-all">${esc(newToken)}</code>
+      <button class="btn btn-ghost" type="button" style="width:auto;margin-left:6px" onclick="navigator.clipboard.writeText($('shareTok').textContent).then(()=>toast('已複製金鑰'))">複製</button></div>` : ''}
+    <form id="shareForm" class="inline-form">
+      <label>用途／對象<input id="shName" maxlength="60" placeholder="例如 工作坊報名網站（○○○）" required></label>
+      <label>到期日（可空白）<input id="shExp" type="date" min="${t}"></label>
+      <label>欄位<select id="shFields"><option value="with_name">含姓名</option><option value="no_name">不含姓名</option></select></label>
+      <button class="btn btn-primary" style="width:auto" type="submit">建立授權金鑰</button>
+    </form>
+    <p class="hint">讀取網址：<code style="user-select:all">${esc(endpoint)}</code>（JSON）；加上 <code>?format=csv</code> 取得 CSV。金鑰放在 <code>x-api-key</code> 標頭。</p>
+    <div class="table-wrap"><table><thead><tr><th>用途／對象</th><th>金鑰末 4 碼</th><th>欄位</th><th>狀態</th><th>到期日</th><th>最近讀取</th><th>讀取次數</th><th>建立</th><th></th></tr></thead><tbody>
+      ${rows.map(r => `<tr><td>${esc(r.name)}</td><td><code>…${esc(r.token_hint)}</code></td><td>${r.fields === 'with_name' ? '含姓名' : '不含姓名'}</td><td>${state_(r)}</td>
+        <td>${esc(r.expires_on || '—')}</td><td>${esc(r.last_used_at ? fmtTime(r.last_used_at) : '尚未讀取')}</td><td class="num">${r.use_count}</td>
+        <td>${esc(fmtTime(r.created_at))}<br><small class="muted">${esc(r.created_by)}</small></td>
+        <td>${r.revoked_at ? '' : `<button class="btn btn-ghost" type="button" style="width:auto" onclick="shareRevoke(${jsq(r.id)},${jsq(r.name)})">停用</button>`}</td></tr>`).join('') || '<tr><td colspan="9" class="empty">尚未建立任何授權</td></tr>'}
+    </tbody></table></div>`;
+  $('shareForm').onsubmit = async e => {
+    e.preventDefault();
+    const d = await act('share.create', { name: $('shName').value, expires_on: $('shExp').value || null, fields: $('shFields').value });
+    if (d) renderShare(d.token);
+  };
+}
+async function shareRevoke(id, name) {
+  if (!confirm(`確定停用「${name}」？停用後對方立即無法再讀取，且無法恢復（需要時請重新建立）。`)) return;
+  await act('share.revoke', { id }, () => renderShare());
 }
 async function setRegime(mode) {
   const d = await act('admin.setRegime', { mode });
